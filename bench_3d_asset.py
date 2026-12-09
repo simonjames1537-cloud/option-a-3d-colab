@@ -31,6 +31,7 @@ TORCHMCUBES_BUILD_REQUIREMENTS = (
 )
 COMPATIBLE_REQUIREMENT_OVERRIDES = {
     "pillow": "Pillow>=10.1,<14",
+    "rembg": "rembg[cpu]",
     "xatlas": "xatlas>=0.0.9,<0.1",
     "moderngl": "moderngl>=5.10,<6",
 }
@@ -59,6 +60,7 @@ REQUIRED_MODULES = (
     "transformers",
     "trimesh",
     "rembg",
+    "onnxruntime",
     "huggingface_hub",
     "imageio",
     "xatlas",
