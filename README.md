@@ -10,8 +10,8 @@ The public Colab repository contains the notebook, runner, and telemetry helper,
 ## Run it
 
 1. Click **Open Option A directly in Colab**.
-2. Select **Runtime → Change runtime type → T4 GPU** (or another CUDA GPU), connect, and run the first two cells.
-3. Upload one supported object image (`.png`, `.jpg`, `.jpeg`, `.webp`, or `.bmp`).
+2. Select **Runtime → Change runtime type → T4 GPU** (or another CUDA GPU), connect, and run the repository setup and GPU preflight cells.
+3. Run the **Upload one image** cell and choose exactly one supported object image (`.png`, `.jpg`, `.jpeg`, `.webp`, or `.bmp`) using Colab's native file picker.
 4. Choose mesh format and quality options, then click **Run TripoSR**.
 5. Download the mesh and `results.json`, or save the complete run directory to Google Drive.
 
