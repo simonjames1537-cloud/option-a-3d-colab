@@ -1,6 +1,6 @@
 # Option A — Colab 3D Image-to-Asset
 
-Run the TripoSR single-image-to-3D pipeline on Google Colab. The notebook automatically downloads and displays TripoSR's official chair sample, then lets you choose GLB/OBJ settings, run inference, preview an optional turntable, and download the mesh and run metadata. No file selection is needed.
+Run the TripoSR single-image-to-3D pipeline on Google Colab. The notebook automatically downloads and displays TripoSR's official chair sample, then lets you choose GLB/OBJ settings, run inference with a live stage-based progress bar, preview an optional turntable, and download the mesh and run metadata. No file selection is needed.
 
 [![Open Option A directly in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simonjames1537-cloud/option-a-3d-colab/blob/main/option_a_3d_colab.ipynb)
 [![Download notebook](https://img.shields.io/badge/Download-Notebook-4285F4?logo=googlecolab&logoColor=white)](https://github.com/simonjames1537-cloud/option-a-3d-colab/raw/refs/heads/main/option_a_3d_colab.ipynb)
@@ -14,6 +14,8 @@ The public Colab repository contains the notebook, runner, and telemetry helper,
 3. Run the **Load a sample image** cell. It fetches the chair image from the pinned TripoSR source revision and displays it.
 4. Choose mesh format and quality options, then click **Run TripoSR**.
 5. Download the mesh and `results.json`, or save the complete run directory to Google Drive.
+
+The progress percentage is an approximate phase indicator, not a time estimate; it advances as setup, dependency, model, inference, and export log messages arrive.
 
 To try a different image, change `SAMPLE_IMAGE_URL` in the sample cell to a direct link to an image you are allowed to use.
 
