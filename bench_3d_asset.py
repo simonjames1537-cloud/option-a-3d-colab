@@ -29,6 +29,11 @@ TORCHMCUBES_BUILD_REQUIREMENTS = (
     "cmake>=3.24",
     "ninja",
 )
+COMPATIBLE_REQUIREMENT_OVERRIDES = {
+    "pillow": "Pillow>=10.1,<14",
+    "xatlas": "xatlas>=0.0.9,<0.1",
+    "moderngl": "moderngl>=5.10,<6",
+}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 DEFAULT_CONFIG = {
     "job_id": "",
@@ -49,6 +54,7 @@ DEFAULT_CONFIG = {
 }
 REQUIRED_MODULES = (
     "omegaconf",
+    "PIL",
     "einops",
     "transformers",
     "trimesh",
@@ -258,7 +264,8 @@ def install_dependencies(repo_path: Path, work_dir: Path, log_path: Path) -> Non
             or "torchmcubes" in requirement.lower()
         ):
             continue
-        requirements.append(requirement)
+        package_name = requirement.split("[", 1)[0].split("=", 1)[0].strip().lower()
+        requirements.append(COMPATIBLE_REQUIREMENT_OVERRIDES.get(package_name, requirement))
 
     requirements_path = work_dir / "requirements_used.txt"
     requirements_path.write_text("\n".join(requirements) + "\n", encoding="utf-8")
