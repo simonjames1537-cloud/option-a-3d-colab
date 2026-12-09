@@ -19,6 +19,16 @@ from pathlib import Path
 
 TRIPOSR_URL = "https://github.com/VAST-AI-Research/TripoSR.git"
 TRIPOSR_COMMIT = "107cefdc244c39106fa830359024f6a2f1c78871"
+TORCHMCUBES_REQUIREMENT = (
+    "git+https://github.com/tatsy/torchmcubes.git"
+    "@a9ac95aa329957ba646e7bb057f825f5dfa77f38"
+)
+TORCHMCUBES_BUILD_REQUIREMENTS = (
+    "scikit-build-core>=1.0",
+    "pybind11>=2.10",
+    "cmake>=3.24",
+    "ninja",
+)
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 DEFAULT_CONFIG = {
     "job_id": "",
@@ -238,28 +248,50 @@ def install_dependencies(repo_path: Path, work_dir: Path, log_path: Path) -> Non
         print("[3D] TripoSR Python dependencies already available.", flush=True)
         return
 
-    requirements = [
-        line.strip()
-        for line in (repo_path / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-        and not line.strip().lower().startswith("gradio")
-    ]
+    requirements = []
+    for line in (repo_path / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        requirement = line.strip()
+        if (
+            not requirement
+            or requirement.lstrip().startswith("#")
+            or requirement.lower().startswith("gradio")
+            or "torchmcubes" in requirement.lower()
+        ):
+            continue
+        requirements.append(requirement)
+
     requirements_path = work_dir / "requirements_used.txt"
     requirements_path.write_text("\n".join(requirements) + "\n", encoding="utf-8")
-    print(f"[3D] Missing imports: {', '.join(missing)}; installing official runtime requirements (excluding unused Gradio UI).", flush=True)
-    return_code = run_logged(
-        [sys.executable, "-m", "pip", "install", "-r", str(requirements_path)],
-        log_path,
+    print(
+        f"[3D] Missing imports: {', '.join(missing)}; installing standard runtime requirements "
+        "and building torchmcubes against the active PyTorch environment.",
+        flush=True,
     )
-    if return_code:
-        installer_output = (
-            log_path.read_text(encoding="utf-8", errors="replace")[-6000:]
-            if log_path.is_file()
-            else "(No installer log was written.)"
+
+    def install_logged(arguments: list[str], description: str) -> None:
+        return_code = run_logged([sys.executable, "-m", "pip", "install", *arguments], log_path)
+        if return_code:
+            installer_output = (
+                log_path.read_text(encoding="utf-8", errors="replace")[-6000:]
+                if log_path.is_file()
+                else "(No installer log was written.)"
+            )
+            raise RuntimeError(
+                f"{description} failed with exit code {return_code}.\n"
+                f"Last installer output:\n{installer_output}"
+            )
+
+    if requirements:
+        install_logged(["-r", str(requirements_path)], "Installing TripoSR runtime requirements")
+
+    if importlib.util.find_spec("torchmcubes") is None:
+        install_logged(
+            list(TORCHMCUBES_BUILD_REQUIREMENTS),
+            "Installing torchmcubes build requirements",
         )
-        raise RuntimeError(
-            f"Installing TripoSR requirements failed with exit code {return_code}.\n"
-            f"Last installer output:\n{installer_output}"
+        install_logged(
+            ["--no-build-isolation", TORCHMCUBES_REQUIREMENT],
+            "Building torchmcubes against the active PyTorch environment",
         )
 
     missing_after = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
@@ -402,6 +434,7 @@ def main(argv: list[str] | None = None) -> int:
         "platform": platform.platform(),
         "cpu_count": os.cpu_count(),
         "upstream": {"repository": TRIPOSR_URL, "commit": TRIPOSR_COMMIT},
+        "dependency_pins": {"torchmcubes": TORCHMCUBES_REQUIREMENT},
     }
     telemetry = None
     try:
@@ -553,6 +586,7 @@ def main(argv: list[str] | None = None) -> int:
             "model_source": result.get("model_source") or result.get("model_id"),
             "upstream": result["upstream"],
             "config": result.get("config"),
+            "dependency_pins": result.get("dependency_pins"),
             "outputs": result.get("outputs", {}),
             "run_log_file": result.get("run_log_file"),
             "timings_s": result.get("model_load_and_inference_timings_s", {}),
