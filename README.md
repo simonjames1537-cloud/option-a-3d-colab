@@ -21,7 +21,7 @@ To try a different image, change `SAMPLE_IMAGE_URL` in the sample cell to a dire
 
 The default image is [`examples/chair.png`](https://github.com/VAST-AI-Research/TripoSR/blob/107cefdc244c39106fa830359024f6a2f1c78871/examples/chair.png) from the pinned official TripoSR revision.
 
-The first run installs TripoSR's runtime dependencies and downloads model weights, so Internet access is required and setup may take several minutes. The runner uses Python-compatible Pillow, xatlas, and ModernGL versions, installs `rembg[cpu]` with its ONNX Runtime backend for background removal, and builds `torchmcubes` against Colab's active PyTorch instead of pip's isolated build environment. The upstream project estimates about 6 GB VRAM for one image. CPU mode is available but may be very slow.
+The first run installs TripoSR's runtime dependencies and downloads model weights, so Internet access is required and setup may take several minutes. The runner uses Python-compatible Pillow, Trimesh, xatlas, and ModernGL versions, installs `rembg[cpu]` with its ONNX Runtime backend for background removal, and builds `torchmcubes` against Colab's active PyTorch instead of pip's isolated build environment. It checks Trimesh compatibility with NumPy 2 before inference. The upstream project estimates about 6 GB VRAM for one image. CPU mode is available but may be very slow.
 
 If dependency installation fails, the notebook now includes the last installer output in the displayed error; `results.json` also records the full run-log path.
 

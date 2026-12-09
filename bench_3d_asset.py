@@ -15,6 +15,7 @@ import sys
 import time
 import traceback
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version as package_version
 from pathlib import Path
 
 TRIPOSR_URL = "https://github.com/VAST-AI-Research/TripoSR.git"
@@ -32,6 +33,7 @@ TORCHMCUBES_BUILD_REQUIREMENTS = (
 COMPATIBLE_REQUIREMENT_OVERRIDES = {
     "pillow": "Pillow>=10.1,<14",
     "rembg": "rembg[cpu]",
+    "trimesh": "trimesh>=4.4.0,<5",
     "xatlas": "xatlas>=0.0.9,<0.1",
     "moderngl": "moderngl>=5.10,<6",
 }
@@ -67,6 +69,7 @@ REQUIRED_MODULES = (
     "moderngl",
     "torchmcubes",
 )
+TRIMESH_NUMPY2_MINIMUM = (4, 4, 0)
 
 
 def now_iso() -> str:
@@ -251,8 +254,28 @@ def ensure_triposr_repo(repo_path: Path, log_path: Path) -> None:
 
 
 def install_dependencies(repo_path: Path, work_dir: Path, log_path: Path) -> None:
-    missing = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
-    if not missing:
+    def dependency_issues() -> list[str]:
+        issues = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
+        if "trimesh" not in issues:
+            try:
+                installed = package_version("trimesh")
+                parsed_version = re.match(r"^(\d+)\.(\d+)\.(\d+)", installed)
+                version_tuple = (
+                    tuple(int(part) for part in parsed_version.groups())
+                    if parsed_version
+                    else None
+                )
+                if (
+                    version_tuple is None
+                    or not TRIMESH_NUMPY2_MINIMUM <= version_tuple < (5, 0, 0)
+                ):
+                    issues.append(f"Trimesh {installed} needs a NumPy-compatible 4.x release")
+            except PackageNotFoundError:
+                issues.append("Trimesh package metadata unavailable")
+        return issues
+
+    issues = dependency_issues()
+    if not issues:
         print("[3D] TripoSR Python dependencies already available.", flush=True)
         return
 
@@ -272,7 +295,7 @@ def install_dependencies(repo_path: Path, work_dir: Path, log_path: Path) -> Non
     requirements_path = work_dir / "requirements_used.txt"
     requirements_path.write_text("\n".join(requirements) + "\n", encoding="utf-8")
     print(
-        f"[3D] Missing imports: {', '.join(missing)}; installing standard runtime requirements "
+        f"[3D] Dependency issues: {', '.join(issues)}; installing standard runtime requirements "
         "and building torchmcubes against the active PyTorch environment.",
         flush=True,
     )
@@ -303,9 +326,9 @@ def install_dependencies(repo_path: Path, work_dir: Path, log_path: Path) -> Non
             "Building torchmcubes against the active PyTorch environment",
         )
 
-    missing_after = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
-    if missing_after:
-        raise RuntimeError("Required modules are still unavailable after install: " + ", ".join(missing_after))
+    issues_after = dependency_issues()
+    if issues_after:
+        raise RuntimeError("Dependency checks still failing after install: " + ", ".join(issues_after))
 
 
 def torch_info() -> dict:
