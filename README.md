@@ -21,6 +21,8 @@ The default image is [`examples/chair.png`](https://github.com/VAST-AI-Research/
 
 The first run installs TripoSR's runtime dependencies and downloads model weights, so Internet access is required and setup may take several minutes. The upstream project estimates about 6 GB VRAM for one image. CPU mode is available but may be very slow.
 
+If dependency installation fails, the notebook now includes the last installer output in the displayed error; `results.json` also records the full run-log path.
+
 ## Outputs
 
 Each run is saved under `/content/option_a_3d_asset/<job_id>/` with the mesh, input copy, `results.json`, `meta.json`, `run.log`, and telemetry. A turntable MP4 is included when enabled.

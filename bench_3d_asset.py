@@ -252,8 +252,14 @@ def install_dependencies(repo_path: Path, work_dir: Path, log_path: Path) -> Non
         log_path,
     )
     if return_code:
+        installer_output = (
+            log_path.read_text(encoding="utf-8", errors="replace")[-6000:]
+            if log_path.is_file()
+            else "(No installer log was written.)"
+        )
         raise RuntimeError(
-            f"Installing TripoSR requirements failed with exit code {return_code}; see run.log."
+            f"Installing TripoSR requirements failed with exit code {return_code}.\n"
+            f"Last installer output:\n{installer_output}"
         )
 
     missing_after = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
@@ -265,7 +271,7 @@ def torch_info() -> dict:
     try:
         import torch
     except ImportError as exc:
-        raise RuntimeError("PyTorch is missing. Use a Kaggle GPU notebook image with PyTorch installed.") from exc
+        raise RuntimeError("PyTorch is missing. Use a notebook environment with PyTorch installed.") from exc
     info = {
         "torch": torch.__version__,
         "cuda_version": getattr(torch.version, "cuda", None),
@@ -462,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
             result["torch_info"] = torch_info()
             if config["require_cuda"] and not result["torch_info"]["cuda_available"]:
                 raise RuntimeError(
-                    "CUDA GPU is unavailable. Enable Kaggle GPU, or pass --allow-cpu for a slow CPU run."
+                    "CUDA GPU is unavailable. Enable a CUDA GPU runtime, or pass --allow-cpu for a slow CPU run."
                 )
             telemetry = start_telemetry(telemetry_path)
 
@@ -536,6 +542,7 @@ def main(argv: list[str] | None = None) -> int:
             telemetry.stop()
         result["finished_at"] = now_iso()
         result["total_time_s"] = round(time.perf_counter() - started, 3)
+        result["run_log_file"] = str(log_path) if log_path.is_file() else None
         result["telemetry_file"] = str(telemetry_path) if telemetry_path.is_file() else None
         write_json(result_path, result)
         metadata = {
@@ -547,6 +554,7 @@ def main(argv: list[str] | None = None) -> int:
             "upstream": result["upstream"],
             "config": result.get("config"),
             "outputs": result.get("outputs", {}),
+            "run_log_file": result.get("run_log_file"),
             "timings_s": result.get("model_load_and_inference_timings_s", {}),
             "total_time_s": result["total_time_s"],
             "torch_info": result.get("torch_info"),
